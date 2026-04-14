@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gerenciamento De Bancas</title>
+    <style>
+        :root {
+            --bg: #1a1a1a; --card: #2b2b2b; --primary: #ffc107;
+            --text: #fff; --green: #4caf50; --red: #f44336;
+            --gray-input: #444; --green-dark: #006400;
+            --table-border: #555;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 75px; }
+        header { background: #000; padding: 15px; text-align: center; color: var(--primary); font-weight: bold; border-bottom: 1px solid var(--primary); text-transform: uppercase; position: sticky; top: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; }
+        
+        .screen { display: none; padding: 15px; animation: fadeIn 0.2s; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Estilos do Seletor de Bancas (Nova Home) */
+        .banca-card { background: var(--card); border: 1px solid #444; border-radius: 8px; padding: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .banca-info { flex: 1; cursor: pointer; }
+        .banca-name { font-weight: bold; color: var(--primary); font-size: 1.1rem; }
+        .banca-meta { font-size: 0.75rem; color: #aaa; margin-top: 4px; }
+        .btn-del-banca { background: none; border: 1px solid var(--red); color: var(--red); border-radius: 4px; padding: 5px 10px; font-size: 0.7rem; }
+
+        .card { background: var(--card); padding: 12px; margin-bottom: 10px; border-radius: 6px; border: 1px solid #444; }
+        label { color: var(--primary); font-size: 0.7rem; font-weight: bold; display: block; margin-bottom: 4px; text-transform: uppercase; }
+        
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        .input-wrapper::before { content: "R$"; position: absolute; left: 12px; color: var(--primary); font-weight: bold; }
+        .input-wrapper input { padding-left: 35px; }
+
+        input, select { width: 100%; background: var(--gray-input); border: none; color: #fff; padding: 12px; border-radius: 4px; font-size: 1rem; text-align: center; }
+        
+        .row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .col { flex: 1; min-width: 0; }
+
+        .date-strip { display: flex; justify-content: space-between; align-items: center; background: #444; border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+        .date-strip button { background: var(--primary); border: none; padding: 12px 20px; font-weight: bold; cursor: pointer; }
+        .date-label { font-weight: bold; font-size: 0.9rem; flex: 1; text-align: center; }
+
+        .meta-container { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 15px; }
+        .gauge-section { flex: 1; text-align: center; }
+        .gauge-outer { position: relative; width: 130px; height: 65px; background: #fff; border-radius: 130px 130px 0 0; margin: 0 auto; overflow: hidden; }
+        .gauge-fill { position: absolute; top: 65px; left: 0; width: 130px; height: 130px; background: var(--green-dark); transform-origin: center top; transform: rotate(0deg); transition: 0.8s ease-out; }
+        
+        .meta-footer { color: var(--primary); font-size: 0.65rem; margin-top: 8px; font-weight: bold; line-height: 1.4; }
+
+        .lucro-box { padding: 15px; border-radius: 4px; font-size: 1.3rem; font-weight: bold; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; height: 65px; margin-top: 18px; }
+
+        .nav-footer { position: fixed; bottom: 0; width: 100%; display: flex; background: #000; border-top: 1px solid var(--primary); z-index: 1000; }
+        .nav-footer button { flex: 1; background: none; border: none; color: #888; padding: 15px; font-size: 0.65rem; font-weight: bold; text-transform: uppercase; }
+        .nav-footer button.active-nav { color: var(--primary); }
+
+        .btn-add { width: 60px; height: 60px; border-radius: 50%; background: var(--primary); border: none; font-size: 2.5rem; position: fixed; bottom: 85px; right: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); z-index: 99; }
+        .entry-item { background: #222; border-left: 4px solid var(--primary); padding: 12px; margin-bottom: 8px; border-radius: 0 4px 4px 0; }
+        .actions { display: flex; gap: 8px; margin-top: 10px; border-top: 1px solid #333; padding-top: 8px; justify-content: flex-end; }
+        .btn-act { background: none; border: 1px solid #666; color: #ddd; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; }
+        
+        .rep-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; text-align: center; margin-top: 10px; }
+        .rep-table th { background: #000; color: var(--primary); padding: 8px; border: 1px solid var(--table-border); }
+        .rep-table td { padding: 8px; border: 1px solid var(--table-border); background: var(--card); }
+        
+        .txt-green { color: var(--green) !important; font-weight: bold; }
+        .txt-red { color: var(--red) !important; font-weight: bold; }
+        .bg-green-cell { background: #d4edda !important; color: #155724 !important; font-weight: bold; }
+        .bg-red-cell { background: #f8d7da !important; color: #721c24 !important; font-weight: bold; }
+
+        .rep-header { display: flex; text-align: center; border: 1px solid var(--table-border); margin-bottom: 8px; border-radius: 4px; overflow: hidden; }
+        .rep-box { flex: 1; padding: 10px; border-right: 1px solid var(--table-border); background: var(--card); }
+        .rep-box:last-child { border-right: none; }
+        .rep-val { font-size: 1.1rem; font-weight: bold; margin-top: 5px; }
+
+        .btn-reset { width: 100%; padding: 12px; background: none; border: 1px solid var(--red); color: var(--red); border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 20px; text-transform: uppercase; font-size: 0.7rem; }
+        
+        #btn-back-home { background: none; border: 1px solid var(--primary); color: var(--primary); padding: 5px 10px; border-radius: 4px; font-size: 0.6rem; cursor: pointer; visibility: hidden; }
+    </style>
+</head>
+<body>
+
+<header>
+    <button id="btn-back-home" onclick="voltarParaHome()">SAIR</button>
+    <span id="app-title">GESTÃO DE BANCA</span>
+    <div style="width: 45px;"></div>
+</header>
+
+<div id="home-selecao" class="screen active">
+    <h3 style="text-align: center; color: var(--primary);">Minhas Bancas</h3>
+    <div id="lista-bancas"></div>
+    <div class="card" style="margin-top: 20px;">
+        <label>Criar Nova Banca</label>
+        <input type="text" id="new-banca-name" placeholder="Nome da Banca (ex: Futebol)">
+        <button onclick="criarBanca()" style="width: 100%; margin-top: 10px; padding: 12px; background: var(--green); border: none; color: white; font-weight: bold; border-radius: 4px;">+ ADICIONAR BANCA</button>
+    </div>
+</div>
+
+<div id="banca-main" class="screen">
+    <div class="date-strip"><button onclick="changeMonth(-1)">◀</button><div class="date-label" id="month-label">MÊS</div><button onclick="changeMonth(1)">▶</button></div>
+    <div class="card"><label>Banca Inicial</label><div class="input-wrapper"><input type="number" id="cfg-banca-ini" onchange="saveConfig()" value="1000"></div></div>
+    <div class="row">
+        <div class="col card"><label>Stake (%)</label><input type="number" id="cfg-stake" onchange="saveConfig()" value="2"></div>
+        <div class="col card"><label>Stop Win (%)</label><input type="number" id="cfg-sw" onchange="saveConfig()" value="15"></div>
+        <div class="col card"><label>Stop Loss (%)</label><input type="number" id="cfg-sl" onchange="saveConfig()" value="5"></div>
+    </div>
+    <div class="card" style="text-align: center; border: 2px solid var(--primary);">
+        <label>BANCA ATUALIZADA</label>
+        <h1 id="res-banca-fim" style="margin: 5px 0; color: var(--green);">R$ 0,00</h1>
+        <div id="res-lucro-mes" style="font-weight: bold;">Lucro: R$ 0,00</div>
+        <div style="margin-top:10px; font-size: 0.8rem;">UNIDADE: <span id="res-unidade-display" style="color:var(--primary)">R$ 0,00</span></div>
+    </div>
+    <button class="btn-reset" onclick="resetSistema()">⚠️ Resetar Operações desta Banca</button>
+</div>
+
+<div id="diario" class="screen">
+    <div class="date-strip"><button onclick="changeDay(-1)">◀</button><div class="date-label" id="day-label">DATA</div><button onclick="changeDay(1)">▶</button></div>
+    <div id="msg-win" style="display:none; padding:10px; border-radius:5px; text-align:center; font-weight:bold; margin-bottom:10px; background:var(--green); color: white;">🏆 META ATINGIDA!</div>
+    <div id="msg-loss" style="display:none; padding:10px; border-radius:5px; text-align:center; font-weight:bold; margin-bottom:10px; background:var(--red); color: white;">🛑 STOP LOSS ATINGIDO!</div>
+    <div class="meta-container">
+        <div class="gauge-section">
+            <label>META DO DIA</label>
+            <div class="gauge-outer"><div id="gauge-fill" class="gauge-fill"></div></div>
+            <div id="meta-info" class="meta-footer"></div>
+        </div>
+        <div class="gauge-section"><label>LUCRO/PERDA</label><div id="dia-lucro" class="lucro-box">R$ 0,00</div></div>
+    </div>
+    <div id="list-entradas" style="margin-top:15px"></div>
+    <button id="btn-add-entrada" class="btn-add" onclick="abrirCadastro()">+</button>
+</div>
+
+<div id="relatorio" class="screen">
+    <div class="date-strip"><button onclick="changeMonth(-1)">◀</button><div class="date-label" id="rel-month-label">MÊS</div><button onclick="changeMonth(1)">▶</button></div>
+    <div class="rep-header">
+        <div class="rep-box"><label>Banca Inicial</label><div class="rep-val" id="rep-banca-ini">R$ 0,00</div></div>
+        <div class="rep-box"><label>Banca Final</label><div class="rep-val" id="rep-banca-fim">R$ 0,00</div></div>
+    </div>
+    <div class="rep-header">
+        <div class="rep-box"><label>Greens</label><div class="rep-val txt-green" id="rep-greens">0</div></div>
+        <div class="rep-box"><label>Reds</label><div class="rep-val txt-red" id="rep-reds">0</div></div>
+        <div class="rep-box"><label>% Acertos</label><div class="rep-val" id="rep-winrate" style="color:var(--primary)">0%</div></div>
+    </div>
+    <div class="rep-header">
+        <div class="rep-box"><label>Lucro/Perda</label><div class="rep-val" id="rep-lucro">R$ 0,00</div></div>
+        <div class="rep-box"><label>% Lucro/Perda</label><div class="rep-val" id="rep-perc">0,00%</div></div>
+        <div class="rep-box"><label>Total Entr.</label><div class="rep-val" id="rep-total">0</div></div>
+    </div>
+    <table class="rep-table">
+        <thead><tr><th>DIA</th><th>ENTRADAS</th><th>RETORNO</th><th>LUC./PERDA</th><th>%</th></tr></thead>
+        <tbody id="rep-table-body"></tbody>
+    </table>
+</div>
+
+<div id="cadastro" class="screen">
+    <input type="hidden" id="edit-id">
+    <div class="row"><div class="col"><label>ODD</label><input type="number" id="in-odd" step="0.001" oninput="calcCadastro()"></div><div class="col"><label>% Banca</label><input type="number" id="in-perc-banca" oninput="calcCadastro()"></div><div class="col"><label>Stake R$</label><input type="number" id="in-stake-rs" oninput="manualStake()"></div></div>
+    <div class="row"><div class="col"><label>Situação</label><select id="in-status" onchange="calcCadastro()"><option value="PENDENTE">PENDENTE</option><option value="GREEN">GREEN</option><option value="RED">RED</option></select></div><div class="col"><label>Resultado R$</label><input type="text" id="in-res" readonly style="background:#222"></div></div>
+    <button onclick="salvarEntrada()" style="width:100%; padding:16px; background:var(--green); border:none; color:white; font-weight:bold; border-radius:6px; margin-top:10px;">SALVAR ENTRADA</button>
+    <button onclick="showScreen('diario')" style="width:100%; background:none; border:none; color:#aaa; margin-top:15px;">CANCELAR</button>
+</div>
+
+<nav class="nav-footer" id="main-nav" style="display: none;">
+    <button onclick="showScreen('banca-main')" id="nav-banca-main">Banca</button>
+    <button onclick="showScreen('diario')" id="nav-diario">Diário</button>
+    <button onclick="showScreen('relatorio')" id="nav-relatorio">Relatório</button>
+</nav>
+
+<script>
+    let masterDB = JSON.parse(localStorage.getItem('banca_master_v3')) || {
+        bancas: [],
+        activeBancaId: null
+    };
+
+    let viewDate = new Date();
+    let currentBanca = null;
+
+    function save() {
+        localStorage.setItem('banca_master_v3', JSON.stringify(masterDB));
+        if(currentBanca) updateUI();
+        renderBancas();
+    }
+
+    function renderBancas() {
+        const list = document.getElementById('lista-bancas');
+        list.innerHTML = "";
+        masterDB.bancas.forEach(b => {
+            list.innerHTML += `
+                <div class="banca-card">
+                    <div class="banca-info" onclick="selecionarBanca(${b.id})">
+                        <div class="banca-name">${b.nome}</div>
+                        <div class="banca-meta">Banca: R$ ${b.config.inicial.toFixed(2)} | Stake: ${b.config.stake}%</div>
+                    </div>
+                    <button class="btn-del-banca" onclick="excluirBanca(${b.id})">Excluir</button>
+                </div>`;
+        });
+    }
+
+    function criarBanca() {
+        const nome = document.getElementById('new-banca-name').value;
+        if(!nome) return alert("Digite um nome!");
+        const novaBanca = {
+            id: Date.now(),
+            nome: nome,
+            config: { inicial: 1000, stake: 2, sw: 15, sl: 5 },
+            entradas: []
+        };
+        masterDB.bancas.push(novaBanca);
+        document.getElementById('new-banca-name').value = "";
+        save();
+    }
+
+    function selecionarBanca(id) {
+        masterDB.activeBancaId = id;
+        currentBanca = masterDB.bancas.find(b => b.id === id);
+        
+        document.getElementById('btn-back-home').style.visibility = "visible";
+        document.getElementById('main-nav').style.display = "flex";
+        document.getElementById('app-title').innerText = currentBanca.nome.toUpperCase();
+        
+        // Carrega configs da banca nos inputs
+        document.getElementById('cfg-banca-ini').value = currentBanca.config.inicial;
+        document.getElementById('cfg-stake').value = currentBanca.config.stake;
+        document.getElementById('cfg-sw').value = currentBanca.config.sw;
+        document.getElementById('cfg-sl').value = currentBanca.config.sl;
+
+        showScreen('banca-main');
+    }
+
+    function excluirBanca(id) {
+        if(confirm("Deseja realmente excluir esta banca e todos os seus dados?")) {
+            masterDB.bancas = masterDB.bancas.filter(b => b.id !== id);
+            save();
+        }
+    }
+
+    function voltarParaHome() {
+        currentBanca = null;
+        masterDB.activeBancaId = null;
+        document.getElementById('btn-back-home').style.visibility = "hidden";
+        document.getElementById('main-nav').style.display = "none";
+        document.getElementById('app-title').innerText = "BANCA MASTER";
+        showScreen('home-selecao');
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-footer button').forEach(b => b.classList.remove('active-nav'));
+        document.getElementById(id).classList.add('active');
+        const navBtn = document.getElementById('nav-'+id);
+        if(navBtn) navBtn.classList.add('active-nav');
+        if(currentBanca) updateUI();
+    }
+
+    function changeMonth(delta) { viewDate.setMonth(viewDate.getMonth() + delta); updateUI(); }
+    function changeDay(delta) { viewDate.setDate(viewDate.getDate() + delta); updateUI(); }
+
+    function saveConfig() {
+        if(!currentBanca) return;
+        currentBanca.config.inicial = parseFloat(document.getElementById('cfg-banca-ini').value) || 0;
+        currentBanca.config.stake = parseFloat(document.getElementById('cfg-stake').value) || 0;
+        currentBanca.config.sw = parseFloat(document.getElementById('cfg-sw').value) || 0;
+        currentBanca.config.sl = parseFloat(document.getElementById('cfg-sl').value) || 0;
+        save();
+    }
+
+    function getSaldoDinamico(dataAlvo) {
+        const dAlvo = new Date(dataAlvo + 'T00:00:00');
+        const ents = currentBanca.entradas.filter(e => {
+            const de = new Date(e.data + 'T00:00:00');
+            return de.getMonth() === dAlvo.getMonth() && de.getFullYear() === dAlvo.getFullYear() && e.data < dataAlvo;
+        });
+        return currentBanca.config.inicial + ents.reduce((acc, curr) => acc + curr.lucro, 0);
+    }
+
+    function updateUI() {
+        if(!currentBanca) return;
+        const hojeStr = viewDate.toISOString().split('T')[0];
+        document.getElementById('month-label').innerText = viewDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+        document.getElementById('rel-month-label').innerText = document.getElementById('month-label').innerText;
+        document.getElementById('day-label').innerText = viewDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+
+        const entradasMes = currentBanca.entradas.filter(e => {
+            const d = new Date(e.data + 'T00:00:00');
+            return d.getMonth() === viewDate.getMonth() && d.getFullYear() === viewDate.getFullYear();
+        });
+
+        const lucroMesTotal = entradasMes.reduce((acc, curr) => acc + curr.lucro, 0);
+        const bancaBase = getSaldoDinamico(hojeStr);
+
+        document.getElementById('res-banca-fim').innerText = "R$ " + (currentBanca.config.inicial + lucroMesTotal).toFixed(2);
+        const resLucroMes = document.getElementById('res-lucro-mes');
+        resLucroMes.innerText = `Lucro: R$ ${lucroMesTotal.toFixed(2)}`;
+        resLucroMes.style.color = lucroMesTotal >= 0 ? 'var(--green)' : 'var(--red)';
+        document.getElementById('res-unidade-display').innerText = "R$ " + ((bancaBase * currentBanca.config.stake) / 100).toFixed(2);
+
+        // Lógica Diário
+        const entradasDia = currentBanca.entradas.filter(e => e.data === hojeStr);
+        const lucroDia = entradasDia.reduce((acc, curr) => acc + curr.lucro, 0);
+        const swV = bancaBase * (currentBanca.config.sw / 100);
+        const slV = bancaBase * (currentBanca.config.sl / 100);
+        
+        const dBox = document.getElementById('dia-lucro');
+        dBox.innerText = `R$ ${lucroDia.toFixed(2)}`;
+        dBox.style.background = lucroDia >= 0 ? '#c8e6c9' : '#ffcdd2';
+        dBox.style.color = lucroDia >= 0 ? '#1b5e20' : '#b71c1c';
+        
+        document.getElementById('gauge-fill').style.transform = `rotate(${Math.min(Math.max((lucroDia / swV) * 180, 0), 180)}deg)`;
+        
+        const isWin = lucroDia >= swV && swV > 0;
+        const isLoss = lucroDia <= -slV && slV > 0;
+        document.getElementById('msg-win').style.display = isWin ? "block" : "none";
+        document.getElementById('msg-loss').style.display = isLoss ? "block" : "none";
+        document.getElementById('btn-add-entrada').style.display = (isWin || isLoss) ? "none" : "block";
+        document.getElementById('meta-info').innerHTML = `Faltam R$ ${Math.max(0, swV - lucroDia).toFixed(2)} para atingir`;
+
+        const list = document.getElementById('list-entradas');
+        list.innerHTML = "";
+        entradasDia.forEach(e => {
+            list.innerHTML += `<div class="entry-item">
+                <span style="float:right; font-weight:bold; color:${e.lucro > 0 ? 'var(--green)' : (e.lucro < 0 ? 'var(--red)' : 'var(--primary)')}">${e.status}</span>
+                <strong>ODD ${e.odd.toFixed(2)}</strong><br>
+                <small>Stake: R$ ${e.stake.toFixed(2)} | Lucro: R$ ${e.lucro.toFixed(2)}</small>
+                <div class="actions"><button class="btn-act" onclick="editarEntrada(${e.id})">Editar</button><button class="btn-act" onclick="excluirEntrada(${e.id})">Excluir</button></div>
+            </div>`;
+        });
+
+        // Relatório
+        const g = entradasMes.filter(e => e.status === 'GREEN').length;
+        const r = entradasMes.filter(e => e.status === 'RED').length;
+        document.getElementById('rep-banca-ini').innerText = "R$ " + currentBanca.config.inicial.toFixed(2);
+        document.getElementById('rep-banca-fim').innerText = "R$ " + (currentBanca.config.inicial + lucroMesTotal).toFixed(2);
+        document.getElementById('rep-greens').innerText = g;
+        document.getElementById('rep-reds').innerText = r;
+        document.getElementById('rep-total').innerText = entradasMes.length;
+        document.getElementById('rep-winrate').innerText = (g + r > 0 ? (g / (g + r)) * 100 : 0).toFixed(1) + "%";
+        
+        const rL = document.getElementById('rep-lucro');
+        const rP = document.getElementById('rep-perc');
+        rL.innerText = "R$ " + lucroMesTotal.toFixed(2);
+        rL.style.color = lucroMesTotal >= 0 ? 'var(--green)' : 'var(--red)';
+        rP.innerText = ((lucroMesTotal / currentBanca.config.inicial) * 100).toFixed(2) + "%";
+        rP.style.color = lucroMesTotal >= 0 ? 'var(--green)' : 'var(--red)';
+
+        const relTable = document.getElementById('rep-table-body');
+        relTable.innerHTML = "";
+        for(let dia = 1; dia <= 31; dia++) {
+            const dStr = `${viewDate.getFullYear()}-${String(viewDate.getMonth() + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+            const entsD = entradasMes.filter(e => e.data === dStr);
+            if(entsD.length > 0) {
+                const sD = entsD.reduce((a, b) => a + b.stake, 0);
+                const lD = entsD.reduce((a, b) => a + b.lucro, 0);
+                const cor = lD >= 0 ? 'bg-green-cell' : 'bg-red-cell';
+                relTable.innerHTML += `<tr><td>${dia}</td><td>R$ ${sD.toFixed(2)}</td><td>R$ ${(sD+lD).toFixed(2)}</td><td class="${cor}">R$ ${lD.toFixed(2)}</td><td class="${cor}">${((lD/getSaldoDinamico(dStr))*100).toFixed(2)}%</td></tr>`;
+            }
+        }
+    }
+
+    function calcCadastro() {
+        const bancaBase = getSaldoDinamico(viewDate.toISOString().split('T')[0]);
+        const perc = parseFloat(document.getElementById('in-perc-banca').value) || 0;
+        const odd = parseFloat(document.getElementById('in-odd').value) || 0;
+        const status = document.getElementById('in-status').value;
+        const vStake = (bancaBase * perc) / 100;
+        document.getElementById('in-stake-rs').value = vStake.toFixed(2);
+        let res = (status === 'GREEN') ? (vStake * odd) - vStake : (status === 'RED' ? -vStake : 0);
+        document.getElementById('in-res').value = "R$ " + res.toFixed(2);
+    }
+
+    function manualStake() {
+        const vStake = parseFloat(document.getElementById('in-stake-rs').value) || 0;
+        const bancaBase = getSaldoDinamico(viewDate.toISOString().split('T')[0]);
+        document.getElementById('in-perc-banca').value = ((vStake / bancaBase) * 100).toFixed(2);
+        calcCadastro();
+    }
+
+    function abrirCadastro() {
+        document.getElementById('edit-id').value = "";
+        document.getElementById('in-odd').value = "2.000";
+        document.getElementById('in-perc-banca').value = currentBanca.config.stake;
+        document.getElementById('in-status').value = "PENDENTE";
+        calcCadastro();
+        showScreen('cadastro');
+    }
+
+    function salvarEntrada() {
+        const id = document.getElementById('edit-id').value;
+        const stake = parseFloat(document.getElementById('in-stake-rs').value);
+        const odd = parseFloat(document.getElementById('in-odd').value);
+        const status = document.getElementById('in-status').value;
+        let lucro = (status === 'GREEN') ? (stake * odd) - stake : (status === 'RED' ? -stake : 0);
+        const entry = { id: id || Date.now(), data: viewDate.toISOString().split('T')[0], odd, stake, status, lucro };
+        
+        if(id) {
+            const idx = currentBanca.entradas.findIndex(e => e.id == id);
+            currentBanca.entradas[idx] = entry;
+        } else {
+            currentBanca.entradas.push(entry);
+        }
+        save();
+        showScreen('diario');
+    }
+
+    function editarEntrada(id) {
+        const e = currentBanca.entradas.find(item => item.id == id);
+        document.getElementById('edit-id').value = e.id;
+        document.getElementById('in-odd').value = e.odd;
+        document.getElementById('in-status').value = e.status;
+        document.getElementById('in-stake-rs').value = e.stake;
+        manualStake();
+        showScreen('cadastro');
+    }
+
+    function excluirEntrada(id) {
+        if(confirm("Excluir entrada?")) {
+            currentBanca.entradas = currentBanca.entradas.filter(e => e.id != id);
+            save();
+        }
+    }
+
+    function resetSistema() {
+        if(confirm("Apagar TODAS as operações desta banca?")) {
+            currentBanca.entradas = [];
+            save();
+        }
+    }
+
+    // Inicialização
+    renderBancas();
+</script>
+</body>
+</html>
